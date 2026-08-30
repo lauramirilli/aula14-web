@@ -13,6 +13,7 @@
 import React, { useState, useEffect } from 'react';
 
 const CHAVE_STORAGE = 'posts-favoritos';
+const CHAVE_SESSION_STORAGE = 'contador-cliques';
 
 function PostsFavoritos() {
   // --- Estados da busca de dados (igual ao DataFetcher da Aula 14) ---
@@ -29,6 +30,11 @@ function PostsFavoritos() {
   });
 
   const [mostrarFavoritos, setMostrarFavoritos] = useState(false);
+
+  const [clicaEstrela, setClicaEstrela] = useState(() => {
+    const salvos = sessionStorage.getItem(CHAVE_SESSION_STORAGE);
+    return salvos ? JSON.parse(salvos) : 0;
+  });
 
   // --- Busca os posts na API quando o componente é montado ---
   // Isso é o mesmo padrão do DataFetcher: async/await dentro de useEffect,
@@ -81,6 +87,13 @@ function PostsFavoritos() {
   const postsFavoritados = posts.filter((post) => favoritos.includes(post.id));
   const postsParaMostrar = mostrarFavoritos ? postsFavoritados : posts;
 
+  function handleClick(post) {
+    alternarFavorito(post.id)
+    const novoValor = clicaEstrela + 1;
+    setClicaEstrela(novoValor);
+    sessionStorage.setItem(CHAVE_SESSION_STORAGE, novoValor);
+  }
+
   // --- Renderização condicional (mesmo padrão do DataFetcher) ---
 
   if (loading) {
@@ -132,7 +145,7 @@ function PostsFavoritos() {
               </div>
 
               <button
-                onClick={() => alternarFavorito(post.id)}
+                onClick={() => handleClick(post)}
                 className={`shrink-0 text-2xl ${ehFavorito ? 'text-yellow-500' : 'text-gray-300'}`}
                 title={ehFavorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
               >
