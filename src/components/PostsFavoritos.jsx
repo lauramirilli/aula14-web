@@ -36,6 +36,9 @@ function PostsFavoritos() {
     return salvos ? JSON.parse(salvos) : 0;
   });
 
+  const [idBusca, setIdBusca] = useState('');
+  const [postBuscado, setPostBuscado] = useState({});
+
   // --- Busca os posts na API quando o componente é montado ---
   // Isso é o mesmo padrão do DataFetcher: async/await dentro de useEffect,
   // com try/catch/finally para tratar loading e erro.
@@ -87,11 +90,33 @@ function PostsFavoritos() {
   const postsFavoritados = posts.filter((post) => favoritos.includes(post.id));
   const postsParaMostrar = mostrarFavoritos ? postsFavoritados : posts;
 
+  function limparBusca() {
+    setPostBuscado({});
+    setIdBusca('');
+  }
+
   function handleClick(post) {
     alternarFavorito(post.id)
     const novoValor = clicaEstrela + 1;
     setClicaEstrela(novoValor);
     sessionStorage.setItem(CHAVE_SESSION_STORAGE, novoValor);
+  }
+
+  async function buscarPorId() {
+    try {
+      setLoading(true);
+      setError(null);
+      const resposta = await fetch(`https://jsonplaceholder.typicode.com/posts/${idBusca}`);
+      if (!resposta.ok) {
+        throw new Error(`Erro de rede: ${resposta.status}`);
+      }
+      const dados = await resposta.json();
+      setPostBuscado(dados);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   // --- Renderização condicional (mesmo padrão do DataFetcher) ---
@@ -130,32 +155,61 @@ function PostsFavoritos() {
         {mostrarFavoritos ? 'Mostrar todos' : 'Mostrar só favoritos'}
       </button>
 
-      <div className="flex flex-col gap-4 max-w-lg w-full">
-        {postsParaMostrar.map((post) => {
-          const ehFavorito = favoritos.includes(post.id);
-
-          return (
-            <div
-              key={post.id}
-              className="bg-white p-4 rounded-lg shadow-md flex justify-between items-start gap-4"
-            >
-              <div>
-                <h3 className="text-lg font-semibold text-gray-800">{post.title}</h3>
-                <p className="text-sm text-gray-600 mt-1">{post.body}</p>
-              </div>
-
-              <button
-                onClick={() => handleClick(post)}
-                className={`shrink-0 text-2xl ${ehFavorito ? 'text-yellow-500' : 'text-gray-300'}`}
-                title={ehFavorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-              >
-                ★
-              </button>
-
-            </div>
-          );
-        })}
+      <div className="flex gap-2 mb-6">
+        <input
+          className="border border-gray-300 rounded-lg px-3 py-2"
+          value={idBusca}
+          onChange={(e) => setIdBusca(e.target.value)}
+          placeholder="Digite um ID"
+        />
+        <button
+          onClick={() => buscarPorId()}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg"
+        >
+          Buscar
+        </button>
+        {postBuscado.title && (
+          <button
+            onClick={limparBusca}
+            className="px-4 py-2 bg-gray-400 text-white rounded-lg"
+          >
+            Voltar
+          </button>
+        )}
       </div>
+
+      {postBuscado.title ? (
+        <div className="bg-white p-4 rounded-lg shadow-md max-w-lg w-full">
+          <h3 className="font-semibold">{postBuscado.title}</h3>
+          <p className="text-sm text-gray-600">{postBuscado.body}</p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4 max-w-lg w-full">
+          {postsParaMostrar.map((post) => {
+            const ehFavorito = favoritos.includes(post.id);
+
+            return (
+              <div
+                key={post.id}
+                className="bg-white p-4 rounded-lg shadow-md flex justify-between items-start gap-4"
+              >
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-800">{post.title}</h3>
+                  <p className="text-sm text-gray-600 mt-1">{post.body}</p>
+                </div>
+
+                <button
+                  onClick={() => handleClick(post)}
+                  className={`shrink-0 text-2xl ${ehFavorito ? 'text-yellow-500' : 'text-gray-300'}`}
+                  title={ehFavorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                >
+                  ★
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
